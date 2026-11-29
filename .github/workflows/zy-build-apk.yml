@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: zy-apk-${{ github.ref }}
@@ -35,3 +35,15 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      # Publish the APK as a single direct-download file (no ZIP, no GitHub login needed).
+      - name: Publish test APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/*.apk ZYPhone-test.apk
+          gh release delete zy-test --yes --cleanup-tag || true
+          gh release create zy-test ZYPhone-test.apk \
+            --prerelease --target "$GITHUB_SHA" \
+            --title "ZY Phone - test build" \
+            --notes "Automatic test build from ${GITHUB_REF_NAME} (${GITHUB_SHA::7}). Debug build, not for production."
