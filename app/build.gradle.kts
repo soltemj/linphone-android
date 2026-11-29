@@ -14,7 +14,7 @@ plugins {
     alias(libs.plugins.navigation)
 }
 
-val packageName = "org.linphone"
+val packageName = "com.zysolutions.zyphone"
 val useDifferentPackageNameForDebugBuild = false
 
 val sdkPath = providers.gradleProperty("LinphoneSdkBuildDir").get()
@@ -122,7 +122,7 @@ android {
         variant.outputs
             .map { it as com.android.build.gradle.internal.api.BaseVariantOutputImpl }
             .forEach { output ->
-                output.outputFileName = "linphone-android-${variant.buildType.name}-$gitVersion.apk"
+                output.outputFileName = "zyphone-android-${variant.buildType.name}-$gitVersion.apk"
             }
     }
 
@@ -131,6 +131,14 @@ android {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 
     signingConfigs {
+        // ZY: fixed debug key committed to the repo so every CI test build can be
+        // installed over the previous one. Not a secret; never used for release builds.
+        getByName("debug") {
+            storeFile = project.file("zy-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         create("release") {
             val keyStorePath = keystoreProperties["storeFile"] as String
             val keyStore = project.file(keyStorePath)
