@@ -113,7 +113,9 @@ android {
 
         ndk {
             //noinspection ChromeOsAbiSupport
-            abiFilters += listOf("armeabi-v7a", "arm64-v8a")
+            // ZY: -PzyAbis=arm64-v8a builds a single-architecture (smaller) APK
+            val zyAbis = (project.findProperty("zyAbis") as String?)?.split(",")
+            abiFilters += zyAbis ?: listOf("armeabi-v7a", "arm64-v8a")
         }
     }
 
@@ -149,7 +151,14 @@ android {
                 keyPassword = keystoreProperties["keyPassword"] as String
                 println("Signing config release is using keystore [$storeFile]")
             } else {
-                println("Keystore [$storeFile] doesn't exists!")
+                // ZY: no production keystore available (CI test builds). Fall back to the
+                // public test key so the optimized build is installable. TEST ONLY: a build
+                // signed this way must never be published to a store or given to customers.
+                println("Keystore [$keyStore] doesn't exists, using ZY test key")
+                storeFile = project.file("zy-debug.keystore")
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
             }
         }
     }
